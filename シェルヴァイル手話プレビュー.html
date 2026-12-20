@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>シェルヴァイル手話プレビュー</title>
+<meta name="claude:search" content="シェルヴァイル手話の記法（例: R5|内 L5_甲 ↓•）を入力すると、3Dの手がその形と動きをなめらかに再生するプレビューツール。複数の語を / で区切って続けて再生できる。手形0〜5・親指・小指、縦横、掌と甲、胸や顔などの位置、移動、接触、手を振る動きに対応。ドラッグで視点を回せる。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eceff3;--fg:#1c2430;--card:#fff;--line:#c9d1dc;--acc:#1f6f8b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161b22;--fg:#e6ebf2;--card:#1f2630;--line:#38414f;--acc:#6cc1dc}}
+:root[data-theme="dark"]{--bg:#161b22;--fg:#e6ebf2;--card:#1f2630;--line:#38414f;--acc:#6cc1dc}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;padding:16px}
+main{max-width:600px;margin:0 auto}
+h1{font-size:1.2rem;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+input[type=text]{width:100%;font:1.05rem ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+#view{width:100%;aspect-ratio:4/3;margin-top:10px;border-radius:8px;background:var(--bg);touch-action:none;overflow:hidden;cursor:grab}
+#msg{color:#c0392b;min-height:1.5em;margin:6px 0 0;font-size:.9rem}
+#info{font-size:.9rem;margin:6px 0 0}
+input[type=range]{flex:1;min-width:110px}
+small{opacity:.8}
+</style></head><body><main>
+<h1>シェルヴァイル手話プレビュー</h1>
+<div class="card">
+<input id="inp" type="text" value="R5|内 L5_甲 ↓•" aria-label="手話記法" spellcheck="false">
+<p id="msg"></p>
+<div id="view" role="img" aria-label="手話の3Dプレビュー"></div>
+<p id="info"></p>
+<div class="row"><button id="play">停止</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置">
+<label>速度 <input id="spd" type="range" min="0.25" max="3" step="0.05" value="1"> <span id="spv">1.00倍</span></label></div>
+<div class="row"><button data-v="0,.12">正面</button><button data-v="1.57,.12">横</button><button data-v="0,1.3">上</button><button data-v="3.14,.12">背面</button></div>
+<div class="row"><button data-s="R5|内 L5_甲 ↓•">Miitam</button><button data-s="R5|前^ ~">手を振る</button><button data-s="R5|後^@胸">胸に手を当てる</button><button data-s="R5|前^ ↔">左右に振る</button><button data-s="Je: L5|後^@胸 / si: L1|内^ / aet: R5_掌< L2_ L↓• / Apke: L5_掌 R0_甲 ↓• / lo: R1|内^">Je si aet Apke lo</button></div>
+</div>
+<p><small>記法: [R/L][手形 0-5/T/P][縦|横_][掌/甲/内/外/前/後][^指先上 / v指先下 / <指先左 / >指先右][@胸/顔/頭/口/肩/腹]。動き: [R/L][↑↓←→前後][↔↕往復][~手首を振る][•接触]。動く手を指定しなければ右手が動きます。語は / で区切り、「Je: …」のように名前を付けられます。ドラッグで回転、ホイールで拡大縮小。←→は体から見た左右(←が体の左)です。</small></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const DIR={'↑':V(0,1,0),'↓':V(0,-1,0),'←':V(1,0,0),'→':V(-1,0,0),'前':V(0,0,1),'後':V(0,0,-1)};
+const LOC={胸:[.07,1.3,.1],顔:[0,1.66,.1],頭:[.08,1.78,0],口:[0,1.6,.1],肩:[.2,1.42,.05],腹:[.06,1.05,.1]};
+const FD=[[.03,[.04,.025,.02],.0085],[.01,[.045,.028,.022],.009],[-.01,[.04,.026,.02],.0085],[-.03,[.032,.02,.018],.007]];
+const CA=[1.4,1.7,1],TA=V(.035,.04,.022),TB=V(.042,.03,0),T=V(0,1.3,.3);
+const ez=k=>k*k*(3-2*k),cl=x=>Math.max(0,Math.min(1,x));
+const skin=new THREE.MeshStandardMaterial({color:0xd9a37a,roughness:.7}),pm=new THREE.MeshStandardMaterial({color:0xf3bda6,roughness:.7});
+let scene,cam,rd,HR,RS,ring,REST,WORDS=[],cur=-1,p=0,play=true,last=0,th=0,ph=.12,rad=1.6;
+function parse(s){const H={},m2={dir:null,c:false,w:false,who:'',osc:''},er=[];
+ for(const t of s.trim().split(/\s+/).filter(Boolean)){
+  let m=t.match(/^([RL])([0-5TP])([|_｜＿])(掌|甲|内|外|前|後)?([\^v<>])?(?:@(胸|顔|頭|口|肩|腹))?$/);
+  if(m){H[m[1]]={s:m[2],v:'|｜'.includes(m[3]),f:m[4]||'',up:m[5]==='^',dn:m[5]==='v',lf:m[5]==='<',rt:m[5]==='>',loc:m[6]||''};continue}
+  m=t.match(/^([RL])?([↑↓←→前後↔↕])?(~)?(•)?$/);
+  if(m&&(m[2]||m[3]||m[4])){m2.who=m[1]||m2.who;if('↔↕'.includes(m[2]||'-'))m2.osc=m[2];else m2.dir=m[2]||m2.dir;m2.w=m2.w||!!m[3];m2.c=m2.c||!!m[4];continue}
+  er.push(t)}
+ return{H,mv:m2,er}}
+function chain(par,Ls,r){let cur=par;return Ls.map(L=>{const j=new THREE.Group();cur.add(j);
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,10),skin);m.position.y=L/2;j.add(m);
+ j.add(new THREE.Mesh(new THREE.SphereGeometry(r,10,8),skin));
+ const nx=new THREE.Group();nx.position.y=L;j.add(nx);cur=nx;return j})}
+function makeRig(side){
+ const pos=new THREE.Group(),ori=new THREE.Group(),wav=new THREE.Group(),mir=new THREE.Group(),parts=new THREE.Group();
+ const palm=new THREE.Mesh(new THREE.BoxGeometry(.085,.1,.025),[skin,skin,skin,skin,pm,skin]);palm.position.y=.05;parts.add(palm);
+ const fing=FD.map(d=>{const g=new THREE.Group();g.position.set(d[0],.1,0);parts.add(g);return chain(g,d[1],d[2])});
+ const tg=new THREE.Group();parts.add(tg);const tj=chain(tg,[.035,.03],.0105);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.027,.024,.2,12),skin);arm.position.y=-.1;
+ mir.scale.x=side==='R'?1:-1;mir.add(parts,arm);wav.add(mir);ori.add(wav);pos.add(ori);
+ return{pos,ori,wav,parts,fing,tg,tj}}
+function setShape(r,c,u){
+ r.fing.forEach((js,i)=>js.forEach((j,k)=>j.rotation.x=c[i]*CA[k]));
+ r.tg.position.lerpVectors(TA,TB,u);r.tg.rotation.set(0,0,1.45-2.25*u);
+ r.tj[0].rotation.x=.2*(1-u);r.tj[1].rotation.x=.5*(1-u)}
+const basisQ=(f,n)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(f,n),f,n));
+function orientQ(h,side){
+ const inw=side==='R'?1:-1,F=h.f,f=h.up?V(0,1,0):h.dn?V(0,-1,0):h.lf?V(1,0,0):h.rt?V(-1,0,0):V(0,0,1);let n;
+ if(F==='前')n=V(0,0,1);else if(F==='後')n=V(0,0,-1);
+ else if(F==='内'||(h.v&&(F==='掌'||!F)))n=V(inw,0,0);
+ else if(F==='外'||(h.v&&F==='甲'))n=V(-inw,0,0);
+ else n=F==='掌'?V(0,1,0):V(0,-1,0);
+ n.addScaledVector(f,-n.dot(f));
+ if(n.lengthSq()<.01)n=Math.abs(f.z)>.5?V(0,1,0):V(0,0,1);
+ return basisQ(f,n.normalize())}
+function shapeOf(S){const set={0:[],1:[0],2:[0,1],3:[0,1,2],4:[0,1,2,3],5:[0,1,2,3],T:[],P:[3]}[S];
+ return{c:[0,1,2,3].map(i=>set.includes(i)?0:1),u:S==='5'||S==='T'?1:0}}
+function restPose(side){const inw=side==='R'?1:-1;return{p:V(-inw*.24,.95,.04),q:basisQ(V(0,-1,0),V(inw,0,0)),c:[.5,.5,.5,.5],u:.4}}
+function boxOf(o){const r=RS[o.side];setShape(r,o.c,o.u);r.ori.quaternion.copy(o.q);r.wav.rotation.z=0;r.pos.position.set(0,0,0);r.pos.updateMatrixWorld(true);
+ o.b=new THREE.Box3().setFromObject(r.parts);o.cc=o.b.getCenter(new THREE.Vector3())}
+function anchor(o){const sx=o.side==='R'?-1:1,h=o.h;
+ if(h.loc){const a=LOC[h.loc];return V(sx*a[0],a[1],a[2]+(o.b.max.z-o.b.min.z)/2)}
+ return V(sx*.18,1.2,.35)}
+const pose=(o,p)=>({p:p.clone(),q:o.q,c:o.c,u:o.u});
+function build1(src){
+ const r=parse(src),mv=r.mv,H=r.H,ks=['R','L'].filter(k=>H[k]);
+ const P={R:{S:REST.R,E:REST.R},L:{S:REST.L,E:REST.L}};
+ if(!ks.length)return{P,mv,info:'手の記号がありません',er:r.er,ms:'R'};
+ const hs=ks.map(k=>{const h=H[k],sh=shapeOf(h.s),o={h,side:k,q:orientQ(h,k),c:sh.c,u:sh.u};boxOf(o);return o});
+ const m=hs.length>1&&mv.who==='L'?hs[1]:hs[0],s=hs.length>1?(m===hs[0]?hs[1]:hs[0]):undefined,D=mv.dir?DIR[mv.dir]:null;
+ const Pm=anchor(m).sub(m.cc);let S0,E0,cp=null;
+ if(s){const Ps=anchor(s).sub(s.cc);P[s.side]={S:pose(s,Ps),E:pose(s,Ps)};
+  if(D&&mv.c){const ax=Math.abs(D.x)>.5?'x':Math.abs(D.y)>.5?'y':'z',sg=D[ax];
+   const Eo=Ps.clone().add(V(0,.05,0).applyQuaternion(s.q)).sub(m.cc),lead=sg>0?m.b.max[ax]:m.b.min[ax],trail=sg>0?s.b.min[ax]:s.b.max[ax];
+   Eo[ax]=Ps[ax]+trail-lead;E0=Eo;S0=Eo.clone().addScaledVector(D,-.25);
+   cp=Eo.clone().add(m.cc);cp[ax]=Ps[ax]+trail}}
+ if(!S0){if(D){S0=Pm.clone().addScaledVector(D,-.1);E0=Pm.clone().addScaledVector(D,.1)}else{S0=E0=Pm}}
+ P[m.side]={S:pose(m,S0),E:pose(m,E0)};
+ const info=ks.map(k=>{const h=H[k];return `${k==='R'?'右手':'左手'}: ${h.s}・${h.v?'縦':'横'}${h.f?'・'+h.f:''}${h.up?'・指先上':h.dn?'・指先下':h.lf?'・指先左':h.rt?'・指先右':''}${h.loc?'・'+h.loc:''}`}).join(' / ')+(mv.dir||mv.w||mv.osc?` / 動き: ${(mv.who||'')+(mv.dir||'')+(mv.osc||'')+(mv.w?'~':'')}${mv.c?'(接触)':''}`:'');
+ return{P,mv,info,er:r.er,cp,ms:m.side}}
+const mix=(a,b,t)=>({p:a.p.clone().lerp(b.p,t),q:a.q.clone().slerp(b.q,t),c:a.c.map((v,i)=>v+(b.c[i]-v)*t),u:a.u+(b.u-a.u)*t});
+function handAt(k,t){const n=WORDS.length,i=Math.floor(t),x=t-i;
+ if(i>=n)return mix(WORDS[n-1].P[k].E,REST[k],ez(cl(x/.4)));
+ const W=WORDS[i],pv=i?WORDS[i-1].P[k].E:REST[k];
+ return x<.3?mix(pv,W.P[k].S,ez(x/.3)):mix(W.P[k].S,W.P[k].E,ez(cl((x-.45)/.4)))}
+function frame(Pr){
+ const n=WORDS.length;if(!n)return;
+ const t=Pr*(n+.6),i=Math.min(n-1,Math.floor(t)),x=t-Math.floor(t),W=WORDS[i];
+ if(i!==cur){cur=i;$('info').textContent=(n>1?`${i+1}/${n} ${W.name} `:'')+W.info}
+ const act=t<n,ww=act&&x>.3?(x-.3)/.7:0;
+ for(const k of['R','L']){
+  const ps=handAt(k,t),r=HR[k];let wv=0;
+  if(act&&k===W.ms&&ww>0){const s=Math.sin(ww*Math.PI*6);if(W.mv.w)wv=s*.5;if(W.mv.osc)ps.p[W.mv.osc==='↔'?'x':'y']+=s*.07}
+  setShape(r,ps.c,ps.u);r.pos.position.copy(ps.p);r.ori.quaternion.copy(ps.q);r.wav.rotation.z=wv}
+ ring.visible=!!(act&&W.cp&&x>.8);if(ring.visible)ring.position.copy(W.cp);
+ $('seek').value=Math.round(Pr*1000)}
+function buildAll(){
+ WORDS=[];cur=-1;p=0;const errs=[];
+ $('inp').value.split(/\s*\/\s*/).filter(s=>s.trim()).forEach(seg=>{const m=seg.match(/^\s*([^:：\s]+)\s*[:：]\s*(.*)$/),w=build1(m?m[2]:seg);w.name=m?m[1]:'';WORDS.push(w);errs.push(...w.er)});
+ $('msg').textContent=errs.length?'読めない記号: '+errs.join(' '):'';frame(0)}
+function size(){const v=$('view');rd.setSize(v.clientWidth,v.clientHeight,false);cam.aspect=v.clientWidth/v.clientHeight;cam.updateProjectionMatrix()}
+function setCam(){cam.position.set(T.x+rad*Math.sin(th)*Math.cos(ph),T.y+rad*Math.sin(ph),T.z+rad*Math.cos(th)*Math.cos(ph));cam.lookAt(T)}
+function tick(t){if(!last)last=t;if(play){p+=(t-last)/(3200*(WORDS.length+.6)/+$('spd').value);if(p>=1)p=0;frame(p)}last=t;setCam();rd.render(scene,cam);requestAnimationFrame(tick)}
+try{rd=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){$('msg').textContent='このブラウザでは3D表示ができません'}
+if(rd){
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,4/3,.05,20);
+ scene.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(1,2,3);scene.add(dl);
+ const bm=new THREE.MeshStandardMaterial({color:0x8895a7,transparent:true,opacity:.35,roughness:1});
+ const t=new THREE.Mesh(new THREE.BoxGeometry(.4,.55,.2),bm);t.position.set(0,1.2,0);scene.add(t);
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),bm);hd.position.set(0,1.66,0);scene.add(hd);
+ const ns=new THREE.Mesh(new THREE.ConeGeometry(.015,.04,8),bm);ns.rotation.x=Math.PI/2;ns.position.set(0,1.66,.11);scene.add(ns);
+ REST={R:restPose('R'),L:restPose('L')};RS={R:makeRig('R'),L:makeRig('L')};HR={R:makeRig('R'),L:makeRig('L')};
+ scene.add(HR.R.pos,HR.L.pos);
+ ring=new THREE.Mesh(new THREE.SphereGeometry(.016,12,10),new THREE.MeshBasicMaterial({color:0x1f9ecf}));ring.visible=false;scene.add(ring);
+ const v=$('view');rd.domElement.style.cssText='width:100%;height:100%;display:block';v.appendChild(rd.domElement);size();
+ new ResizeObserver(size).observe(v);
+ let dn=null;
+ v.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];v.setPointerCapture(e.pointerId)});
+ v.addEventListener('pointerup',()=>dn=null);
+ v.addEventListener('pointermove',e=>{if(!dn)return;th-=(e.clientX-dn[0])*.01;ph=Math.max(-1.4,Math.min(1.4,ph+(e.clientY-dn[1])*.01));dn=[e.clientX,e.clientY]});
+ v.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(.6,Math.min(4,rad*Math.exp(e.deltaY*.001)))},{passive:false});
+ $('inp').addEventListener('input',buildAll);
+ $('play').onclick=()=>{play=!play;$('play').textContent=play?'停止':'再生'};
+ $('spd').oninput=()=>{$('spv').textContent=(+$('spd').value).toFixed(2)+'倍'};
+ $('seek').oninput=e=>{play=false;$('play').textContent='再生';p=e.target.value/1000;frame(p)};
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('inp').value=b.dataset.s;buildAll()});
+ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const a=b.dataset.v.split(',');th=+a[0];ph=+a[1]});
+ buildAll();requestAnimationFrame(tick)}
+</script></body></html>
