@@ -1,1 +1,25 @@
 # UTF-8 translations
+sign.rightHand=右手
+sign.leftHand=左手
+sign.fingertipsUp=指先上
+sign.fingertipsDown=指先下
+sign.fingertipsLeft=指先左
+sign.fingertipsRight=指先右
+sign.vertical=縦
+sign.horizontal=横
+sign.palm=掌
+sign.backOfHand=甲
+sign.inward=内
+sign.outward=外
+sign.forward=前
+sign.backward=後
+sign.chest=胸
+sign.face=顔
+sign.head=頭
+sign.mouth=口
+sign.shoulder=肩
+sign.abdomen=腹
+sign.movement=動き
+sign.contact=接触
+sign.noHands=手の記号がありません
+読めない記号=読めない記号

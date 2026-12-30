@@ -110,10 +110,17 @@ function handAt(k,t){const n=WORDS.length,i=Math.floor(t),x=t-i;
  if(i>=n)return mix(WORDS[n-1].P[k].E,REST[k],ez(cl(x/.4)));
  const W=WORDS[i],pv=i?WORDS[i-1].P[k].E:REST[k];
  return x<.3?mix(pv,W.P[k].S,ez(x/.3)):mix(W.P[k].S,W.P[k].E,ez(cl((x-.45)/.4)))}
+const signTerms={右手:'rightHand',左手:'leftHand',指先上:'fingertipsUp',指先下:'fingertipsDown',指先左:'fingertipsLeft',指先右:'fingertipsRight',
+ 縦:'vertical',横:'horizontal',掌:'palm',甲:'backOfHand',内:'inward',外:'outward',前:'forward',後:'backward',
+ 胸:'chest',顔:'face',頭:'head',口:'mouth',肩:'shoulder',腹:'abdomen',動き:'movement',接触:'contact'};
+const signTerm=key=>window.EC_I18N?.format('sign.'+signTerms[key])??key;
+const signText=key=>window.EC_I18N?.translate(key)??key;
+function localizeInfo(info){if(info==='手の記号がありません')return window.EC_I18N?.format('sign.noHands')??info;
+ return info.replace(/指先[上下左右]|右手|左手|縦|横|掌|甲|内|外|前|後|胸|顔|頭|口|肩|腹|動き|接触/g,signTerm)}
 function frame(Pr){
  const n=WORDS.length;if(!n)return;
  const t=Pr*(n+.6),i=Math.min(n-1,Math.floor(t)),x=t-Math.floor(t),W=WORDS[i];
- if(i!==cur){cur=i;$('info').textContent=(n>1?`${i+1}/${n} ${W.name} `:'')+W.info}
+ if(i!==cur){cur=i;$('info').textContent=(n>1?`${i+1}/${n} ${W.name} `:'')+localizeInfo(W.info)}
  const act=t<n,ww=act&&x>.3?(x-.3)/.7:0;
  for(const k of['R','L']){
   const ps=handAt(k,t),r=HR[k];let wv=0;
@@ -124,7 +131,7 @@ function frame(Pr){
 function buildAll(){
  WORDS=[];cur=-1;p=0;const errs=[];
  $('inp').value.split(/\s*\/\s*/).filter(s=>s.trim()).forEach(seg=>{const m=seg.match(/^\s*([^:：\s]+)\s*[:：]\s*(.*)$/),w=build1(m?m[2]:seg);w.name=m?m[1]:'';WORDS.push(w);errs.push(...w.er)});
- $('msg').textContent=errs.length?'読めない記号: '+errs.join(' '):'';frame(0)}
+ $('msg').textContent=errs.length?signText('読めない記号')+': '+errs.join(' '):'';frame(0)}
 function size(){const v=$('view');rd.setSize(v.clientWidth,v.clientHeight,false);cam.aspect=v.clientWidth/v.clientHeight;cam.updateProjectionMatrix()}
 function setCam(){cam.position.set(T.x+rad*Math.sin(th)*Math.cos(ph),T.y+rad*Math.sin(ph),T.z+rad*Math.cos(th)*Math.cos(ph));cam.lookAt(T)}
 function tick(t){if(!last)last=t;if(play){p+=(t-last)/(3200*(WORDS.length+.6)/+$('spd').value);if(p>=1)p=0;frame(p)}last=t;setCam();rd.render(scene,cam);requestAnimationFrame(tick)}
@@ -147,11 +154,13 @@ if(rd){
  v.addEventListener('pointermove',e=>{if(!dn)return;th-=(e.clientX-dn[0])*.01;ph=Math.max(-1.4,Math.min(1.4,ph+(e.clientY-dn[1])*.01));dn=[e.clientX,e.clientY]});
  v.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(.6,Math.min(4,rad*Math.exp(e.deltaY*.001)))},{passive:false});
  $('inp').addEventListener('input',buildAll);
- $('play').onclick=()=>{play=!play;$('play').textContent=play?'停止':'再生'};
- $('spd').oninput=()=>{$('spv').textContent=(+$('spd').value).toFixed(2)+'倍'};
- $('seek').oninput=e=>{play=false;$('play').textContent='再生';p=e.target.value/1000;frame(p)};
+ $('play').onclick=()=>{play=!play;$('play').textContent=signText(play?'停止':'再生')};
+ $('spd').oninput=()=>{$('spv').textContent=(+$('spd').value).toFixed(2)+'×'};
+ $('seek').oninput=e=>{play=false;$('play').textContent=signText('再生');p=e.target.value/1000;frame(p)};
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{$('inp').value=b.dataset.s;buildAll()});
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const a=b.dataset.v.split(',');th=+a[0];ph=+a[1]});
  buildAll();requestAnimationFrame(tick)}
+addEventListener('site-language-change',()=>{cur=-1;frame(p);$('play').textContent=signText(play?'停止':'再生');$('spv').textContent=(+$('spd').value).toFixed(2)+'×';
+ const errors=WORDS.flatMap(word=>word.er);$('msg').textContent=errors.length?signText('読めない記号')+': '+errors.join(' '):''});
 </script><script defer src="i18n.js?v=20261230-locales" data-site="shellvail_sign" data-language-target="main"></script>
 </body></html>
