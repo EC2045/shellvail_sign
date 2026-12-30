@@ -138,7 +138,11 @@
     }
     apply(true);
   }
-  window.EC_I18N = {setLanguage:choose,getLanguage:()=>activeLanguage};
+  function format(key) {
+    if (!ready) return null;
+    return dictionary[key] ?? dictionaries.ja?.[key] ?? null;
+  }
+  window.EC_I18N = {setLanguage:choose,getLanguage:()=>activeLanguage,translate,format};
   function mountControls() {
     const nativeControl = document.querySelector('#lang-select,#rac-lang-sel');
     if (nativeControl) {
