@@ -1,0 +1,15 @@
+# UTF-8 translations
+シェルヴァイル手話プレビュー=Chervail Sign Language Preview
+上=top
+停止=stop
+再生位置=playback position
+左右に振る=shake left and right
+手を振る=wave hand
+手話の3Dプレビュー=3D preview of sign language
+手話記法=sign language notation
+横=Horizontal
+正面=front
+背面=Back
+胸に手を当てる=put your hand on your chest
+記法: [R/L][手形 0-5/T/P][縦|横_][掌/甲/内/外/前/後][^指先上 / v指先下 / <指先左 / >指先右][@胸/顔/頭/口/肩/腹]。動き: [R/L][↑↓←→前後][↔↕往復][~手首を振る][•接触]。動く手を指定しなければ右手が動きます。語は / で区切り、「Je: …」のように名前を付けられます。ドラッグで回転、ホイールで拡大縮小。←→は体から見た左右(←が体の左)です。=Notation: [R/L][Handprint 0-5/T/P][Vertical|Horizontal_][Palm/Back/Inner/Outer/Anterior/Back][^Fingertips above / vFingertips below / <Fingertips left / >Fingertips right][@Chest/Face/Head/Mouth/Shoulders/Stomach]. Movement: [R/L][↑↓←→back and forth][↔↕back and forth][~shake wrist][•Contact]. If you do not specify the moving hand, the right hand will move. Words are separated by / and named as in “Je: …”. Drag to rotate and wheel to scale. ←→ is the left and right as seen from the body (← is the left side of the body).
+速度=speed
