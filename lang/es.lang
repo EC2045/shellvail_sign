@@ -1,0 +1,16 @@
+# UTF-8 translations
+html=HTML
+シェルヴァイル手話プレビュー=Vista previa del lenguaje de señas Chervail
+上=arriba
+停止=detenerse
+再生位置=posición de reproducción
+左右に振る=agitar a izquierda y derecha
+手を振る=saludar con la mano
+手話の3Dプレビュー=Vista previa 3D de la lengua de signos
+手話記法=notación de lenguaje de señas
+横=Horizontales
+正面=frente
+背面=Atrás
+胸に手を当てる=pon tu mano en tu pecho
+記法: [R/L][手形 0-5/T/P][縦|横_][掌/甲/内/外/前/後][^指先上 / v指先下 / <指先左 / >指先右][@胸/顔/頭/口/肩/腹]。動き: [R/L][↑↓←→前後][↔↕往復][~手首を振る][•接触]。動く手を指定しなければ右手が動きます。語は / で区切り、「Je: …」のように名前を付けられます。ドラッグで回転、ホイールで拡大縮小。←→は体から見た左右(←が体の左)です。=Notación: [R/L][Huella de la mano 0-5/T/P][Vertical|Horizontal_][Palma/Espalda/Interior/Exterior/Anterior/Espalda][^Yemas de los dedos arriba / vYemas de los dedos abajo / <Yemas de los dedos izquierda / >Yemas de los dedos derecha][@Pecho/Cara/Cabeza/Boca/Hombros/Estómago]. Movimiento: [R/L][ ↑↓←→de ida y vuelta][↔↕de ida y vuelta][~agitar la muñeca][•Contacto]. Si no especifica la mano en movimiento, se moverá la mano derecha. Las palabras están separadas por / y nombradas como en “Je:…”. Arrastre para rotar y gire para escalar. ←→ es la izquierda y la derecha vistas desde el cuerpo (← es el lado izquierdo del cuerpo).
+速度=velocidad
